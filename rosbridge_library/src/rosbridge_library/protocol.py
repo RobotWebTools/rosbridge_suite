@@ -32,6 +32,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -58,6 +59,7 @@ def is_number(s: object) -> bool | None:
         return False
 
 
+<<<<<<< HEAD
 def has_binary(obj: object) -> bool:
     """Return True if obj is a binary or contains a binary attribute."""
     if isinstance(obj, list):
@@ -67,6 +69,12 @@ def has_binary(obj: object) -> bool:
         return any(has_binary(obj[item]) for item in obj)
 
     return isinstance(obj, bson.binary.Binary)
+=======
+# Characters that matter while looking for the end of a JSON object: string delimiters and braces.
+_STRUCTURAL = re.compile(r'["{}]')
+# Characters that matter inside a JSON string: the closing quote and the escape character.
+_STRING_SPECIAL = re.compile(r'["\\]')
+>>>>>>> f904e74 (fix(rosbridge_library): Avoid cubic-time JSON fallback in Protocol.incoming (#1362))
 
 
 class Protocol:
@@ -85,9 +93,6 @@ class Protocol:
     # ..same for other parameters
     fragment_size = None
     png = None
-    # buffer used to gather partial JSON-objects (could be caused by small tcp-buffers or similar..)
-    buffer = ""
-    old_buffer = ""
     busy = False
 
     # tracks topics advertised by the client
@@ -138,14 +143,34 @@ class Protocol:
 
         self.fragment_size = self.max_message_size
 
-    # added default message_string="" to allow recalling incoming until buffer is empty without giving a parameter
-    # --> allows to get rid of (..or minimize) delay between client-side sends
+        # State for gathering a JSON object that arrives in several parts (could be caused by small
+        # tcp-buffers or similar). See _next_object.
+        self._partial: list[str] = []
+        self._partial_size = 0
+        self._depth = 0
+        self._in_string = False
+        self._escaped = False
+
+    @property
+    def buffer(self) -> str:
+        """The incomplete message received so far, if any."""
+        return "".join(self._partial)
+
     def incoming(self, message_string: str = "") -> None:
         """
-        Process an incoming message from the client.
+        Process incoming data from the client.
 
-        :param message_string: The wire-level message sent by the client
+        The data can hold any number of complete messages and can end in the middle of one, which
+        is completed by the following calls. All data is scanned once, however it is split up.
+
+        If the data is exactly one message, it is processed right away. This also discards an
+        incomplete message kept from earlier calls, so that a stray "{" cannot hold back the
+        messages that follow it. While one is kept, data only counts as a message if it is an
+        object with an "op", so that a piece of a larger message is not taken for one.
+
+        :param message_string: The wire-level data sent by the client
         """
+<<<<<<< HEAD
         if len(self.buffer) > 0:
             self.buffer = self.buffer + message_string
         else:
@@ -206,8 +231,114 @@ class Protocol:
 
         # if decoding of buffer failed .. simply return
         if msg is None:
+=======
+        # The usual case: the data is exactly one message.
+        msg = self._try_deserialize(message_string)
+        if msg is not None and (not self._partial or (isinstance(msg, dict) and "op" in msg)):
+            self._reset_scan()
+            self._process_message(msg)
+>>>>>>> f904e74 (fix(rosbridge_library): Avoid cubic-time JSON fallback in Protocol.incoming (#1362))
             return
 
+        pos = 0
+        while (found := self._next_object(message_string, pos)) is not None:
+            object_string, pos = found
+            msg = self._try_deserialize(object_string)
+            # Objects without an "op" are not messages, so they are skipped.
+            if isinstance(msg, dict) and msg.get("op", None) is not None:
+                self._process_message(msg)
+
+    def _try_deserialize(self, data: str) -> dict[str, Any] | None:
+        try:
+            return self.deserialize(data)
+        except Exception:
+            return None
+
+    def _next_object(self, text: str, pos: int) -> tuple[str, int] | None:
+        """
+        Find the next complete top-level JSON object in the incoming data.
+
+        Scans ``text`` from ``pos`` once, tracking string literals and brace depth, and skips
+        everything outside of an object. An object that is not complete by the end of ``text`` is
+        kept, together with the scanner state, and the next call continues where this one stopped.
+        Its size is limited to ``max_message_size``; a longer one is dropped.
+
+        :param text: The data received
+        :param pos: Where to start scanning in ``text``
+        :return: The text of the object and the position after it, or None if there is no more
+            complete object in ``text``
+        """
+        size = len(text)
+        depth, in_string, escaped = self._depth, self._in_string, self._escaped
+        # Where the object starts in text. One left over from an earlier call starts before it.
+        start = 0 if depth > 0 else -1
+
+        while pos < size:
+            if depth == 0:
+                start = text.find("{", pos)
+                if start < 0:
+                    pos = size
+                    break
+                depth = 1
+                pos = start + 1
+            elif escaped:
+                escaped = False
+                pos += 1
+            elif in_string:
+                match = _STRING_SPECIAL.search(text, pos)
+                if match is None:
+                    pos = size
+                    continue
+                pos = match.end()
+                if match.group() == "\\":
+                    escaped = True
+                else:
+                    in_string = False
+            else:
+                match = _STRUCTURAL.search(text, pos)
+                if match is None:
+                    pos = size
+                    continue
+                pos = match.end()
+                char = match.group()
+                if char == '"':
+                    in_string = True
+                elif char == "{":
+                    depth += 1
+                else:
+                    depth -= 1
+                    if depth == 0:
+                        object_string = "".join(self._partial) + text[start:pos]
+                        self._reset_scan()
+                        return object_string, pos
+
+        if depth == 0:
+            # No object in progress, so none of the data scanned is part of a message.
+            self._reset_scan()
+            return None
+
+        self._partial.append(text[start:])
+        self._partial_size += size - start
+        if self._partial_size > self.max_message_size:
+            self.log(
+                "error",
+                f"Dropping incomplete message larger than max_message_size "
+                f"({self.max_message_size} bytes)",
+            )
+            self._reset_scan()
+            return None
+        self._depth, self._in_string, self._escaped = depth, in_string, escaped
+        return None
+
+    def _reset_scan(self) -> None:
+        self._partial.clear()
+        self._partial_size = 0
+        self._depth = 0
+        self._in_string = False
+        self._escaped = False
+
+    def _process_message(self, msg: dict[str, Any]) -> None:
+        """Pass a message from the client to the operation it asks for."""
         # process fields JSON-message object that "control" rosbridge
         mid = None
         if "id" in msg:
@@ -243,6 +374,7 @@ class Protocol:
         except Exception as exc:
             self.log("error", f"{op}: {exc!s}", mid)
 
+<<<<<<< HEAD
         # if anything left in buffer, re-call self.incoming
         # TODO: check what happens if we have "garbage" on tcp-stack. Infinite loop might be triggered! Might get out of
         # it when next valid JSON arrives since only data after last 'valid' closing bracket is kept.
@@ -252,6 +384,9 @@ class Protocol:
             self.incoming()
 
     def outgoing(self, message: bson.BSON | bytearray | str, compression: str = "none") -> None:
+=======
+    def outgoing(self, message: bytes | str, compression: str = "none") -> None:
+>>>>>>> f904e74 (fix(rosbridge_library): Avoid cubic-time JSON fallback in Protocol.incoming (#1362))
         """
         Pass an outgoing message to the client.
 
