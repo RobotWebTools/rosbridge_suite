@@ -174,11 +174,11 @@ class Protocol:
             # full BSON message, so there is nothing to scan for. Broken or invalid messages might
             # still be sent though.
             try:
-                msg = self.deserialize(message_string)
+                bson_msg = self.deserialize(message_string)
             except Exception:
                 self.log("error", "Exception in deserialization of BSON")
                 return
-            self._process_message(msg)
+            self._process_message(bson_msg)
             return
 
         # The usual case: the data is exactly one message.
