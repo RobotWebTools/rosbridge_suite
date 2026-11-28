@@ -119,6 +119,39 @@ class TestProtocolIncoming(unittest.TestCase):
 
         self.assertEqual(len(self.received), n)
 
+    def test_stray_opening_brace_does_not_hold_back_a_following_message(self) -> None:
+        self.proto.incoming('{"garbage": ')
+        self.assertNotEqual(self.proto.buffer, "")
+
+        self.proto.incoming('{"op": "test", "n": 1}')
+
+        self.assertEqual(self.received, [{"op": "test", "n": 1}])
+        self.assertEqual(self.proto.buffer, "")
+        # The scanner starts from scratch, so the next messages are not affected either.
+        self.proto.incoming('{"op": "test", "n"')
+        self.proto.incoming(": 2}")
+        self.assertEqual(self.received, [{"op": "test", "n": 1}, {"op": "test", "n": 2}])
+
+    def test_stray_opening_brace_swallows_messages_split_across_calls(self) -> None:
+        # Only data that is exactly one message gets out. Anything else is still scanned as a
+        # part of the incomplete message, up to max_message_size.
+        self.proto.incoming('{"garbage": ')
+
+        self.proto.incoming('{"op": "test", "n"')
+        self.proto.incoming(": 1}")
+
+        self.assertEqual(self.received, [])
+
+    def test_object_without_op_inside_a_pending_message_is_kept(self) -> None:
+        self.proto.incoming('{"op": "test", "data": ')
+        self.proto.incoming('{"a": 1}')
+        self.assertEqual(self.received, [])
+
+        self.proto.incoming("}")
+
+        self.assertEqual(self.received, [{"op": "test", "data": {"a": 1}}])
+        self.assertEqual(self.proto.buffer, "")
+
     def test_incomplete_message_is_dropped_above_max_message_size(self) -> None:
         self.proto.max_message_size = 100
 

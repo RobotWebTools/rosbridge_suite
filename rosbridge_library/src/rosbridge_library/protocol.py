@@ -148,14 +148,19 @@ class Protocol:
         The data can hold any number of complete messages and can end in the middle of one, which
         is completed by the following calls. All data is scanned once, however it is split up.
 
+        If the data is exactly one message, it is processed right away. This also discards an
+        incomplete message kept from earlier calls, so that a stray "{" cannot hold back the
+        messages that follow it. While one is kept, data only counts as a message if it is an
+        object with an "op", so that a piece of a larger message is not taken for one.
+
         :param message_string: The wire-level data sent by the client
         """
         # The usual case: the data is exactly one message.
-        if not self._partial:
-            msg = self._try_deserialize(message_string)
-            if msg is not None:
-                self._process_message(msg)
-                return
+        msg = self._try_deserialize(message_string)
+        if msg is not None and (not self._partial or (isinstance(msg, dict) and "op" in msg)):
+            self._reset_scan()
+            self._process_message(msg)
+            return
 
         pos = 0
         while (found := self._next_object(message_string, pos)) is not None:
