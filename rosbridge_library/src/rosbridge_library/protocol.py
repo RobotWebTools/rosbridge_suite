@@ -59,7 +59,6 @@ def is_number(s: object) -> bool | None:
         return False
 
 
-<<<<<<< HEAD
 def has_binary(obj: object) -> bool:
     """Return True if obj is a binary or contains a binary attribute."""
     if isinstance(obj, list):
@@ -69,12 +68,12 @@ def has_binary(obj: object) -> bool:
         return any(has_binary(obj[item]) for item in obj)
 
     return isinstance(obj, bson.binary.Binary)
-=======
+
+
 # Characters that matter while looking for the end of a JSON object: string delimiters and braces.
 _STRUCTURAL = re.compile(r'["{}]')
 # Characters that matter inside a JSON string: the closing quote and the escape character.
 _STRING_SPECIAL = re.compile(r'["\\]')
->>>>>>> f904e74 (fix(rosbridge_library): Avoid cubic-time JSON fallback in Protocol.incoming (#1362))
 
 
 class Protocol:
@@ -170,74 +169,23 @@ class Protocol:
 
         :param message_string: The wire-level data sent by the client
         """
-<<<<<<< HEAD
-        if len(self.buffer) > 0:
-            self.buffer = self.buffer + message_string
-        else:
-            self.buffer = message_string
-        msg = None
-
-        # take care of having multiple JSON-objects in receiving buffer
-        # ..first, try to load the whole buffer as a JSON-object
-        try:
-            msg = self.deserialize(self.buffer)
-            self.buffer = ""
-
-        # if loading the whole object fails, try to load a part of it
-        # (from first opening bracket "{" to next closing bracket "}")
-        # .. this causes Exceptions on "inner" closing brackets --> so I suppressed logging of deserialization errors
-        except Exception:
-            if self.bson_only_mode:
-                # Since BSON should be used in conjunction with a network handler that receives exactly one full BSON
-                # message. This will then be passed to self.deserialize and shouldn't cause any exceptions because of
-                # fragmented messages (broken or invalid messages might still be sent tough)
+        if self.bson_only_mode:
+            # BSON should be used in conjunction with a network handler that receives exactly one
+            # full BSON message, so there is nothing to scan for. Broken or invalid messages might
+            # still be sent though.
+            try:
+                msg = self.deserialize(message_string)
+            except Exception:
                 self.log("error", "Exception in deserialization of BSON")
+                return
+            self._process_message(msg)
+            return
 
-            else:
-                # TODO: handling of partial/multiple/broken json data in incoming buffer
-                # This way is problematic when json contains nested json-objects
-                # ( e.g. { ... { "config": [0,1,2,3] } ...  } )
-                # If outer json is not fully received, stepping through opening brackets will find { "config" : ... }
-                # as a valid json object and pass this "inner" object to rosbridge and throw away the leading part of
-                # the "outer" object. Solution for now: check for "op"-field. I can still imagine cases where a nested
-                # message (e.g. complete service_response fits into the data field of a fragment..) would cause trouble,
-                # but if a response fits as a whole into a fragment, simply do not pack it into a fragment.
-                #
-                # --> from that follows current limitation:
-                #     fragment data must NOT (!) contain a complete json-object that has an "op-field"
-                #
-                # An alternative solution would be to only check from first opening bracket and have a time out on data
-                # in input buffer (to handle broken data)
-                opening_brackets = [i for i, letter in enumerate(self.buffer) if letter == "{"]
-                closing_brackets = [i for i, letter in enumerate(self.buffer) if letter == "}"]
-
-                for start in opening_brackets:
-                    for end in closing_brackets:
-                        try:
-                            msg = self.deserialize(self.buffer[start : end + 1])
-                            if msg.get("op", None) is not None:
-                                # TODO: check if throwing away leading data like this is okay.. loops look okay..
-                                self.buffer = self.buffer[end + 1 : len(self.buffer)]
-                                # jump out of inner loop if json-decode succeeded
-                                break
-                        except Exception:
-                            # debug json-decode errors with this line
-                            # print e
-                            pass
-                    # if load was successful break outer loop, too.
-                    # No need to check if json begins at a "later" opening bracket.
-                    if msg is not None:
-                        break
-
-        # if decoding of buffer failed .. simply return
-        if msg is None:
-=======
         # The usual case: the data is exactly one message.
         msg = self._try_deserialize(message_string)
         if msg is not None and (not self._partial or (isinstance(msg, dict) and "op" in msg)):
             self._reset_scan()
             self._process_message(msg)
->>>>>>> f904e74 (fix(rosbridge_library): Avoid cubic-time JSON fallback in Protocol.incoming (#1362))
             return
 
         pos = 0
@@ -374,19 +322,7 @@ class Protocol:
         except Exception as exc:
             self.log("error", f"{op}: {exc!s}", mid)
 
-<<<<<<< HEAD
-        # if anything left in buffer, re-call self.incoming
-        # TODO: check what happens if we have "garbage" on tcp-stack. Infinite loop might be triggered! Might get out of
-        # it when next valid JSON arrives since only data after last 'valid' closing bracket is kept.
-        if len(self.buffer) > 0 and self.old_buffer != self.buffer:
-            # try to avoid infinite loop..
-            self.old_buffer = self.buffer
-            self.incoming()
-
     def outgoing(self, message: bson.BSON | bytearray | str, compression: str = "none") -> None:
-=======
-    def outgoing(self, message: bytes | str, compression: str = "none") -> None:
->>>>>>> f904e74 (fix(rosbridge_library): Avoid cubic-time JSON fallback in Protocol.incoming (#1362))
         """
         Pass an outgoing message to the client.
 
