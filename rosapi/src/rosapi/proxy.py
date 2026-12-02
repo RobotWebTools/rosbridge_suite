@@ -316,7 +316,11 @@ def get_channel_info(
         channel_info_list = []
         node_list = get_nodes(include_hidden)
         for node in node_list:
-            channel_info = getter_function(node)
+            try:
+                channel_info = getter_function(node)
+            except NodeNameNonExistentError:
+                # The node went away after get_nodes() listed it.
+                continue
             if channel in channel_info:
                 channel_info_list.append(node)
         return channel_info_list
