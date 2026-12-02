@@ -36,6 +36,8 @@ import importlib
 from threading import Lock
 from typing import TYPE_CHECKING, Any
 
+from rosidl_runtime_py.utilities import is_action, is_message, is_service
+
 if TYPE_CHECKING:
     from rosbridge_library.internal.type_support import (
         ROSAction,
@@ -101,7 +103,7 @@ def get_message_class(typestring: str) -> type[ROSMessage]:
     :return: The loaded class
     """
     cls = _get_interface_class(typestring, "msg", _loaded_msgs, _msgs_lock)
-    if not hasattr(cls, "SLOT_TYPES"):
+    if not is_message(cls):
         raise InterfaceKindMismatchException(typestring, "message")
     return cls
 
@@ -115,7 +117,7 @@ def get_service_class(typestring: str) -> type[ROSService]:
     :return: The loaded class
     """
     cls = _get_interface_class(typestring, "srv", _loaded_srvs, _srvs_lock)
-    if not (hasattr(cls, "Request") and hasattr(cls, "Response")):
+    if not is_service(cls):
         raise InterfaceKindMismatchException(typestring, "service")
     return cls
 
@@ -129,7 +131,7 @@ def get_action_class(typestring: str) -> type[ROSAction]:
     :return: the loaded class
     """
     cls = _get_interface_class(typestring, "action", _loaded_actions, _actions_lock)
-    if not (hasattr(cls, "Goal") and hasattr(cls, "Result") and hasattr(cls, "Feedback")):
+    if not is_action(cls):
         raise InterfaceKindMismatchException(typestring, "action")
     return cls
 
