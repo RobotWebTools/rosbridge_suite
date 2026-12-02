@@ -36,6 +36,8 @@ import importlib
 from threading import Lock
 from typing import TYPE_CHECKING, Any
 
+from rosidl_runtime_py.utilities import is_action, is_message, is_service
+
 if TYPE_CHECKING:
     from rosbridge_library.internal.type_support import (
         ROSAction,
@@ -83,6 +85,15 @@ class InvalidClassException(Exception):
         )
 
 
+class InterfaceKindMismatchException(InvalidClassException):
+    """The class was loaded but is a different kind of interface, e.g. a service for a message."""
+
+    def __init__(self, typestring: str, expected_kind: str) -> None:
+        # Skip InvalidClassException.__init__ on purpose: it only formats an import
+        # failure message, and nothing failed to import here.
+        Exception.__init__(self, f"{typestring} is not a {expected_kind}")
+
+
 def get_message_class(typestring: str) -> type[ROSMessage]:
     """
     Load the message type specified.
@@ -91,7 +102,10 @@ def get_message_class(typestring: str) -> type[ROSMessage]:
 
     :return: The loaded class
     """
-    return _get_interface_class(typestring, "msg", _loaded_msgs, _msgs_lock)
+    cls = _get_interface_class(typestring, "msg", _loaded_msgs, _msgs_lock)
+    if not is_message(cls):
+        raise InterfaceKindMismatchException(typestring, "message")
+    return cls
 
 
 def get_service_class(typestring: str) -> type[ROSService]:
@@ -102,7 +116,10 @@ def get_service_class(typestring: str) -> type[ROSService]:
 
     :return: The loaded class
     """
-    return _get_interface_class(typestring, "srv", _loaded_srvs, _srvs_lock)
+    cls = _get_interface_class(typestring, "srv", _loaded_srvs, _srvs_lock)
+    if not is_service(cls):
+        raise InterfaceKindMismatchException(typestring, "service")
+    return cls
 
 
 def get_action_class(typestring: str) -> type[ROSAction]:
@@ -113,7 +130,10 @@ def get_action_class(typestring: str) -> type[ROSAction]:
 
     :return: the loaded class
     """
-    return _get_interface_class(typestring, "action", _loaded_actions, _actions_lock)
+    cls = _get_interface_class(typestring, "action", _loaded_actions, _actions_lock)
+    if not is_action(cls):
+        raise InterfaceKindMismatchException(typestring, "action")
+    return cls
 
 
 def get_message_instance(typestring: str) -> ROSMessage:
