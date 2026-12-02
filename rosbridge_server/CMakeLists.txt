@@ -29,6 +29,10 @@ if(BUILD_TESTING)
     "test/test_stress_clients.py"
     TIMEOUT 60
   )
+  ament_add_ros_isolated_pytest_test(test_signal_fallback
+    "test/test_signal_fallback.py"
+    TIMEOUT 120
+  )
 
   # This test is currently failing with EventsExecutor, so we run it only with SingleThreadedExecutor for now.
   # TODO(bjsowa): Make this test pass with EventsExecutor.
