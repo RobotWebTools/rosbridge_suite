@@ -291,7 +291,13 @@ async def async_main() -> None:
         executor.shutdown()
         signal_handled = True
 
-    for sig in (signal.SIGINT, signal.SIGTERM):
+    signals = [signal.SIGINT, signal.SIGTERM]
+    if sys.platform == "win32":
+        # Ctrl+Break in a Windows console. Windows never delivers SIGTERM from
+        # outside the process, so SIGINT and SIGBREAK are the ones that matter there.
+        signals.append(signal.SIGBREAK)
+
+    for sig in signals:
         try:
             loop.add_signal_handler(sig, handle_signal)
         except NotImplementedError:  # noqa: PERF203
