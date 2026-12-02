@@ -25,6 +25,7 @@ install(
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(${PROJECT_NAME}_test_action_type test/test_action_type.py)
+  ament_add_pytest_test(${PROJECT_NAME}_test_channel_info test/test_channel_info.py)
   ament_add_pytest_test(${PROJECT_NAME}_test_details_invalid_input test/test_details_invalid_input.py)
   ament_add_pytest_test(${PROJECT_NAME}_test_node_details test/test_node_details.py)
   ament_add_pytest_test(${PROJECT_NAME}_test_params test/test_params.py)
