@@ -37,8 +37,6 @@ from threading import Lock
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from rosbridge_library.internal.type_support import (
         ROSAction,
         ROSMessage,
@@ -85,6 +83,15 @@ class InvalidClassException(Exception):
         )
 
 
+class InterfaceKindMismatchException(InvalidClassException):
+    """The class was loaded but is a different kind of interface, e.g. a service for a message."""
+
+    def __init__(self, typestring: str, expected_kind: str) -> None:
+        # Skip InvalidClassException.__init__ on purpose: it only formats an import
+        # failure message, and nothing failed to import here.
+        Exception.__init__(self, f"{typestring} is not a {expected_kind}")
+
+
 def get_message_class(typestring: str) -> type[ROSMessage]:
     """
     Load the message type specified.
@@ -93,7 +100,10 @@ def get_message_class(typestring: str) -> type[ROSMessage]:
 
     :return: The loaded class
     """
-    return _get_interface_class(typestring, "msg", _loaded_msgs, _msgs_lock)
+    cls = _get_interface_class(typestring, "msg", _loaded_msgs, _msgs_lock)
+    if not hasattr(cls, "SLOT_TYPES"):
+        raise InterfaceKindMismatchException(typestring, "message")
+    return cls
 
 
 def get_service_class(typestring: str) -> type[ROSService]:
@@ -104,7 +114,10 @@ def get_service_class(typestring: str) -> type[ROSService]:
 
     :return: The loaded class
     """
-    return _get_interface_class(typestring, "srv", _loaded_srvs, _srvs_lock)
+    cls = _get_interface_class(typestring, "srv", _loaded_srvs, _srvs_lock)
+    if not (hasattr(cls, "Request") and hasattr(cls, "Response")):
+        raise InterfaceKindMismatchException(typestring, "service")
+    return cls
 
 
 def get_action_class(typestring: str) -> type[ROSAction]:
@@ -115,7 +128,10 @@ def get_action_class(typestring: str) -> type[ROSAction]:
 
     :return: the loaded class
     """
-    return _get_interface_class(typestring, "action", _loaded_actions, _actions_lock)
+    cls = _get_interface_class(typestring, "action", _loaded_actions, _actions_lock)
+    if not (hasattr(cls, "Goal") and hasattr(cls, "Result") and hasattr(cls, "Feedback")):
+        raise InterfaceKindMismatchException(typestring, "action")
+    return cls
 
 
 def get_message_instance(typestring: str) -> ROSMessage:
@@ -127,48 +143,32 @@ def get_message_instance(typestring: str) -> ROSMessage:
     :return: The instance of the message class.
     """
     cls: type[ROSMessage] = get_message_class(typestring)
-    return _instantiate(typestring, "msg", cls)
+    return cls()
 
 
 def get_service_request_instance(typestring: str) -> ROSMessage:
     cls: type[ROSService] = get_service_class(typestring)
-    return _instantiate(typestring, "srv", lambda: cls.Request())
+    return cls.Request()
 
 
 def get_service_response_instance(typestring: str) -> ROSMessage:
     cls: type[ROSService] = get_service_class(typestring)
-    return _instantiate(typestring, "srv", lambda: cls.Response())
+    return cls.Response()
 
 
 def get_action_goal_instance(typestring: str) -> ROSMessage:
     cls: type[ROSAction] = get_action_class(typestring)
-    return _instantiate(typestring, "action", lambda: cls.Goal())
+    return cls.Goal()
 
 
 def get_action_feedback_instance(typestring: str) -> ROSMessage:
     cls: type[ROSAction] = get_action_class(typestring)
-    return _instantiate(typestring, "action", lambda: cls.Feedback())
+    return cls.Feedback()
 
 
 def get_action_result_instance(typestring: str) -> ROSMessage:
     cls: type[ROSAction] = get_action_class(typestring)
-    return _instantiate(typestring, "action", lambda: cls.Result())
-
-
-def _instantiate(typestring: str, intf_type: str, factory: Callable[[], ROSMessage]) -> ROSMessage:
-    """
-    Create an instance of a loaded interface class or one of its parts.
-
-    The class may load fine but be of the wrong kind, e.g. a service asked for as a
-    message (NotImplementedError) or a message asked for its Request (AttributeError).
-
-    :raises InvalidClassException: if the instance cannot be created
-    """
-    try:
-        return factory()
-    except Exception as exc:
-        modname, classname = _splittype(typestring)
-        raise InvalidClassException(modname, intf_type, classname, exc) from exc
+    return cls.Result()
 
 
 def _get_interface_class(

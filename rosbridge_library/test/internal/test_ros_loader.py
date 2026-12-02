@@ -488,6 +488,18 @@ class TestROSLoader(unittest.TestCase):
             with self.subTest(getter=getter.__name__, type=x):
                 self.assertRaises(ros_loader.InvalidClassException, getter, x)
 
+    def test_wrong_interface_kind_message(self) -> None:
+        cases = [
+            (ros_loader.get_message_class, "std_srvs/srv/SetBool", "message"),
+            (ros_loader.get_service_class, "geometry_msgs/msg/Twist", "service"),
+            (ros_loader.get_action_class, "std_srvs/srv/SetBool", "action"),
+        ]
+        for getter, x, kind in cases:
+            with self.subTest(getter=getter.__name__, type=x):
+                with self.assertRaises(ros_loader.InterfaceKindMismatchException) as cm:
+                    getter(x)
+                self.assertEqual(str(cm.exception), f"{x} is not a {kind}")
+
 
 if __name__ == "__main__":
     unittest.main()
