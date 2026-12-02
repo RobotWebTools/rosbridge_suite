@@ -37,6 +37,8 @@ from threading import Lock
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from rosbridge_library.internal.type_support import (
         ROSAction,
         ROSMessage,
@@ -125,32 +127,48 @@ def get_message_instance(typestring: str) -> ROSMessage:
     :return: The instance of the message class.
     """
     cls: type[ROSMessage] = get_message_class(typestring)
-    return cls()
+    return _instantiate(typestring, "msg", cls)
 
 
 def get_service_request_instance(typestring: str) -> ROSMessage:
     cls: type[ROSService] = get_service_class(typestring)
-    return cls.Request()
+    return _instantiate(typestring, "srv", lambda: cls.Request())
 
 
 def get_service_response_instance(typestring: str) -> ROSMessage:
     cls: type[ROSService] = get_service_class(typestring)
-    return cls.Response()
+    return _instantiate(typestring, "srv", lambda: cls.Response())
 
 
 def get_action_goal_instance(typestring: str) -> ROSMessage:
     cls: type[ROSAction] = get_action_class(typestring)
-    return cls.Goal()
+    return _instantiate(typestring, "action", lambda: cls.Goal())
 
 
 def get_action_feedback_instance(typestring: str) -> ROSMessage:
     cls: type[ROSAction] = get_action_class(typestring)
-    return cls.Feedback()
+    return _instantiate(typestring, "action", lambda: cls.Feedback())
 
 
 def get_action_result_instance(typestring: str) -> ROSMessage:
     cls: type[ROSAction] = get_action_class(typestring)
-    return cls.Result()
+    return _instantiate(typestring, "action", lambda: cls.Result())
+
+
+def _instantiate(typestring: str, intf_type: str, factory: Callable[[], ROSMessage]) -> ROSMessage:
+    """
+    Create an instance of a loaded interface class or one of its parts.
+
+    The class may load fine but be of the wrong kind, e.g. a service asked for as a
+    message (NotImplementedError) or a message asked for its Request (AttributeError).
+
+    :raises InvalidClassException: if the instance cannot be created
+    """
+    try:
+        return factory()
+    except Exception as exc:
+        modname, classname = _splittype(typestring)
+        raise InvalidClassException(modname, intf_type, classname, exc) from exc
 
 
 def _get_interface_class(
