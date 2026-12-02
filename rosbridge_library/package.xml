@@ -26,6 +26,11 @@ ROS action, like subscribe, publish, call service, and interact with params.
   <exec_depend>python3-ujson</exec_depend>
   <exec_depend>rcl_interfaces</exec_depend>
   <exec_depend>rclpy</exec_depend>
+<<<<<<< HEAD
+=======
+  <exec_depend>rosidl_pycommon</exec_depend>
+  <exec_depend>rosidl_runtime_py</exec_depend>
+>>>>>>> 43cb7e0 (fix(rosapi): Don't crash *_details services on a type of the wrong kind (#1371))
 
   <test_depend>action_msgs</test_depend>
   <test_depend>ament_cmake_mypy</test_depend>
