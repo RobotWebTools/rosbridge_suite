@@ -29,8 +29,8 @@ if(BUILD_TESTING)
     "test/test_stress_clients.py"
     TIMEOUT 60
   )
-  ament_add_ros_isolated_pytest_test(test_signal_fallback
-    "test/test_signal_fallback.py"
+  ament_add_ros_isolated_pytest_test(test_signal_handling
+    "test/test_signal_handling.py"
     TIMEOUT 120
   )
 

@@ -1,9 +1,8 @@
 """
-rosbridge_websocket must shut down cleanly where asyncio has no signal handlers.
+rosbridge_websocket must shut down cleanly when it receives a signal.
 
-On Windows, loop.add_signal_handler() raises NotImplementedError. Simulate that
-on Linux by patching it in a child process, then check that SIGINT and SIGTERM
-still stop the server cleanly.
+This is checked with the regular asyncio signal handlers, and also where asyncio
+has none (Windows), which is simulated by run_without_signal_handlers.py.
 """
 
 from __future__ import annotations
@@ -18,33 +17,29 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "rosbridge_websocket.py"
+NO_SIGNAL_HANDLERS = Path(__file__).parent / "run_without_signal_handlers.py"
 
-CHILD = """
-import asyncio, runpy, sys
-
-def add_signal_handler(*args, **kwargs):
-    raise NotImplementedError
-
-asyncio.SelectorEventLoop.add_signal_handler = add_signal_handler
-script = sys.argv[1]
-sys.argv = ["rosbridge_websocket", "--ros-args", "-p", "port:=0"]
-runpy.run_path(script, run_name="__main__")
-"""
-
+SERVER_ARGS = ["--ros-args", "-p", "port:=0"]
 STARTED = "Rosbridge WebSocket server started"
 TIMEOUT = 20.0
 
 
-class TestSignalFallback(unittest.TestCase):
-    def run_until_signal(self, sig: signal.Signals) -> tuple[int, str]:
+class TestSignalHandling(unittest.TestCase):
+    def run_until_signal(
+        self, sig: signal.Signals, *, without_signal_handlers: bool = False
+    ) -> tuple[int, str]:
+        """Start the server, send it sig, and return its exit code and output."""
+        command = [sys.executable, str(SCRIPT), *SERVER_ARGS]
+        if without_signal_handlers:
+            command = [sys.executable, str(NO_SIGNAL_HANDLERS), str(SCRIPT), *SERVER_ARGS]
+
         proc = subprocess.Popen(  # noqa: S603
-            [sys.executable, "-c", CHILD, str(SCRIPT)],
+            command,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
             env={**os.environ, "PYTHONUNBUFFERED": "1"},
         )
-        assert proc.stdout is not None
         lines: list[str] = []
         started = threading.Event()
 
@@ -73,15 +68,24 @@ class TestSignalFallback(unittest.TestCase):
         reader.join(timeout=5.0)
         return returncode, "".join(lines)
 
-    def test_sigint(self) -> None:
-        returncode, output = self.run_until_signal(signal.SIGINT)
+    def assert_clean_exit(self, sig: signal.Signals, *, without_signal_handlers: bool) -> None:
+        returncode, output = self.run_until_signal(
+            sig, without_signal_handlers=without_signal_handlers
+        )
         self.assertEqual(returncode, 0, output)
         self.assertIn("Exiting due to SIGINT", output)
 
+    def test_sigint(self) -> None:
+        self.assert_clean_exit(signal.SIGINT, without_signal_handlers=False)
+
     def test_sigterm(self) -> None:
-        returncode, output = self.run_until_signal(signal.SIGTERM)
-        self.assertEqual(returncode, 0, output)
-        self.assertIn("Exiting due to SIGINT", output)
+        self.assert_clean_exit(signal.SIGTERM, without_signal_handlers=False)
+
+    def test_sigint_without_signal_handlers(self) -> None:
+        self.assert_clean_exit(signal.SIGINT, without_signal_handlers=True)
+
+    def test_sigterm_without_signal_handlers(self) -> None:
+        self.assert_clean_exit(signal.SIGTERM, without_signal_handlers=True)
 
 
 if __name__ == "__main__":
