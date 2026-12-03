@@ -21,6 +21,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   msg/TestFloat32BoundedArray.msg
   msg/TestNestedBoundedArray.msg
   msg/TestWString.msg
+  msg/TestBoundedString.msg
   srv/AddTwoInts.srv
   srv/SendBytes.srv
   srv/TestArrayRequest.srv
