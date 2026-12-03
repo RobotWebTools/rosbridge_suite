@@ -102,6 +102,8 @@ ros_binary_types = ("uint8[]", "char[]", "sequence<uint8>", "sequence<char>")
 # Remove the list type wrapper, and length specifier, from rostypes i.e. sequence<double, 3>
 list_tokens = re.compile(r"<(.+?)(, \d+)?>")
 bounded_array_tokens = re.compile(r"(.+)\[.*\]")
+# Remove the length bound from bounded string rostypes i.e. string<10> or sequence<wstring<10>, 3>
+bounded_string_tokens = re.compile(r"\b(w?string)<\d+>")
 ros_binary_types_list_braces = (
     ("uint8[]", re.compile(r"uint8\[[^\]]*\]")),
     ("char[]", re.compile(r"char\[[^\]]*\]")),
@@ -333,7 +335,7 @@ def _from_object_inst(inst: ROSMessage, _rostype: str) -> dict:
     # Equivalent for zip(inst.__slots__, inst._slot_types) in ROS1:
     for field_name, field_rostype in inst.get_fields_and_field_types().items():
         field_inst = getattr(inst, field_name)
-        msg[field_name] = _from_inst(field_inst, field_rostype)
+        msg[field_name] = _from_inst(field_inst, _remove_string_bounds(field_rostype))
     return msg
 
 
@@ -520,7 +522,7 @@ def _to_object_inst(
         if field_name not in inst_fields:
             raise NonexistentFieldException(roottype, field_stack)
 
-        field_rostype = inst_fields[field_name]
+        field_rostype = _remove_string_bounds(inst_fields[field_name])
         field_inst = getattr(inst, field_name)
 
         field_inst_value = _to_inst(
@@ -561,3 +563,24 @@ def _remove_list_indicators(rostype: str) -> str:
     # If neither pattern matches, this isn't a valid list type
     err_msg = f"Invalid rostype for list: {rostype}"
     raise ValueError(err_msg)
+
+
+def _remove_string_bounds(rostype: str) -> str:
+    """
+    Remove the length bound of bounded string types from rostype string.
+
+    Handles patterns like:
+    - string<10> -> string
+    - wstring<10> -> wstring
+    - sequence<string<10>, 3> -> sequence<string, 3>
+    - string<10>[2] -> string[2]
+
+    :param rostype: The ROS type string that may contain bounded string types
+    :type rostype: str
+    :return: The ROS type string with string bounds removed
+    :rtype: str
+    """
+    # Called for every field of every message, so skip the regex for the common case
+    if "string<" not in rostype:
+        return rostype
+    return bounded_string_tokens.sub(r"\1", rostype)
