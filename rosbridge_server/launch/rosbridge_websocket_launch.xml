@@ -18,7 +18,7 @@
   <arg name="incoming_queue_size" default="1000" />
   <arg name="write_queue_size" default="1000" />
   <arg name="use_compression" default="false" />
-  <arg name="websocket_ping_interval" default="0.0" />
+  <arg name="websocket_ping_interval" default="10.0" />
   <arg name="websocket_ping_timeout" default="30.0" />
   <arg name="call_services_in_new_thread" default="true" />
   <arg name="default_call_service_timeout" default="5.0" />
