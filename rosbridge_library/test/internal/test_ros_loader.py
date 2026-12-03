@@ -473,6 +473,33 @@ class TestROSLoader(unittest.TestCase):
                 ros_loader.InvalidClassException, ros_loader.get_action_result_instance, x
             )
 
+    def test_wrong_interface_kind(self) -> None:
+        # The class loads, but is not the kind that was asked for.
+        cases = [
+            (ros_loader.get_message_instance, "std_srvs/srv/SetBool"),
+            (ros_loader.get_message_instance, "tf2_msgs/action/LookupTransform"),
+            (ros_loader.get_service_request_instance, "geometry_msgs/msg/Twist"),
+            (ros_loader.get_service_response_instance, "tf2_msgs/action/LookupTransform"),
+            (ros_loader.get_action_goal_instance, "std_srvs/srv/SetBool"),
+            (ros_loader.get_action_feedback_instance, "geometry_msgs/msg/Twist"),
+            (ros_loader.get_action_result_instance, "geometry_msgs/msg/Twist"),
+        ]
+        for getter, x in cases:
+            with self.subTest(getter=getter.__name__, type=x):
+                self.assertRaises(ros_loader.InvalidClassException, getter, x)
+
+    def test_wrong_interface_kind_message(self) -> None:
+        cases = [
+            (ros_loader.get_message_class, "std_srvs/srv/SetBool", "message"),
+            (ros_loader.get_service_class, "geometry_msgs/msg/Twist", "service"),
+            (ros_loader.get_action_class, "std_srvs/srv/SetBool", "action"),
+        ]
+        for getter, x, kind in cases:
+            with self.subTest(getter=getter.__name__, type=x):
+                with self.assertRaises(ros_loader.InterfaceKindMismatchException) as cm:
+                    getter(x)
+                self.assertEqual(str(cm.exception), f"{x} is not a {kind}")
+
 
 if __name__ == "__main__":
     unittest.main()

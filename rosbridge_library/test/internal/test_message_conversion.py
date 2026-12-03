@@ -238,6 +238,36 @@ class TestMessageConversion(unittest.TestCase):
         with self.assertRaises(message_conversion.FieldTypeMismatchException):
             message_conversion.populate_instance({"data": 42}, inst)
 
+    def test_bounded_string_msg(self) -> None:
+        for value in ["", "hello", "Grüße"]:
+            with self.subTest(value=value):
+                self.do_test(
+                    {
+                        "data": value,
+                        "values": [value],
+                        "fixed_values": ["", value],
+                        "bounded_values": [value, "hello"],
+                        "wide_data": value,
+                        "wide_values": [value],
+                    },
+                    "rosbridge_test_msgs/TestBoundedString",
+                )
+
+    def test_bounded_string_rejects_number(self) -> None:
+        msgs: list[dict[str, Any]] = [
+            {"data": 42},
+            {"values": [42]},
+            {"fixed_values": ["", 42]},
+            {"bounded_values": [42]},
+            {"wide_data": 42},
+            {"wide_values": [42]},
+        ]
+        for msg in msgs:
+            with self.subTest(msg=msg):
+                inst = ros_loader.get_message_instance("rosbridge_test_msgs/TestBoundedString")
+                with self.assertRaises(message_conversion.FieldTypeMismatchException):
+                    message_conversion.populate_instance(msg, inst)
+
     def test_time_msg(self) -> None:
         now_inst = message_conversion._to_inst(
             "now", "builtin_interfaces/Time", "builtin_interfaces/Time"

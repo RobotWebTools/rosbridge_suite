@@ -406,7 +406,7 @@ def _get_special_typedef(type_name: str) -> dict[str, Any] | None:
     example = None
     if type_name in {"time", "duration"}:
         example = {
-            "type": type,
+            "type": type_name,
             "fieldnames": ["secs", "nsecs"],
             "fieldtypes": ["int32", "int32"],
             "fieldarraylen": [-1, -1],
