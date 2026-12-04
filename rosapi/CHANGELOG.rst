@@ -2,6 +2,17 @@
 Changelog for package rosapi
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.8.0 (2026-12-04)
+------------------
+* fix(rosapi): Don't crash \*_details services on a type of the wrong kind (backport `#1371 <https://github.com/RobotWebTools/rosbridge_suite/issues/1371>`_) (`#1377 <https://github.com/RobotWebTools/rosbridge_suite/issues/1377>`_)
+* fix(rosapi): Don't crash when a node exits during publishers/subscribers lookup (`#1370 <https://github.com/RobotWebTools/rosbridge_suite/issues/1370>`_) (`#1373 <https://github.com/RobotWebTools/rosbridge_suite/issues/1373>`_)
+* fix(rosapi): get_param_names deny-all glob filtering (`#1361 <https://github.com/RobotWebTools/rosbridge_suite/issues/1361>`_) (`#1365 <https://github.com/RobotWebTools/rosbridge_suite/issues/1365>`_)
+* fix(rosapi): Handle bounded string and sequence field types (`#1312 <https://github.com/RobotWebTools/rosbridge_suite/issues/1312>`_) (`#1353 <https://github.com/RobotWebTools/rosbridge_suite/issues/1353>`_)
+* fix(rosapi): Don't crash on node_details for a node that is not running (`#1346 <https://github.com/RobotWebTools/rosbridge_suite/issues/1346>`_) (`#1350 <https://github.com/RobotWebTools/rosbridge_suite/issues/1350>`_)
+* fix(rosapi): Keep the param client cache from crashing the node (`#1308 <https://github.com/RobotWebTools/rosbridge_suite/issues/1308>`_) (`#1314 <https://github.com/RobotWebTools/rosbridge_suite/issues/1314>`_)
+* fix(rosapi): Resolve action types without ros2cli (`#1307 <https://github.com/RobotWebTools/rosbridge_suite/issues/1307>`_) (`#1310 <https://github.com/RobotWebTools/rosbridge_suite/issues/1310>`_)
+* Contributors: Błażej Sowa, Sandro Covo, hoyadong1
+
 2.7.1 (2026-08-12)
 ------------------
 * fix: Properly handle an empty list in params_glob
