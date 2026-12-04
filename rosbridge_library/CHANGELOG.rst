@@ -2,8 +2,8 @@
 Changelog for package rosbridge_library
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+2.8.0 (2026-12-04)
+------------------
 * fix: Support bounded string fields in message conversion (`#1379 <https://github.com/RobotWebTools/rosbridge_suite/issues/1379>`_) (`#1381 <https://github.com/RobotWebTools/rosbridge_suite/issues/1381>`_)
 * fix(rosapi): Don't crash \*_details services on a type of the wrong kind (backport `#1371 <https://github.com/RobotWebTools/rosbridge_suite/issues/1371>`_) (`#1377 <https://github.com/RobotWebTools/rosbridge_suite/issues/1377>`_)
 * fix(rosbridge_library): Avoid cubic-time JSON fallback in Protocol.incoming (backport `#1362 <https://github.com/RobotWebTools/rosbridge_suite/issues/1362>`_) (`#1368 <https://github.com/RobotWebTools/rosbridge_suite/issues/1368>`_)
