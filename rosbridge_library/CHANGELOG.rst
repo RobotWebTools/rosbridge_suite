@@ -2,6 +2,21 @@
 Changelog for package rosbridge_library
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+4.3.0 (2026-12-04)
+------------------
+* fix: Support bounded string fields in message conversion (`#1379 <https://github.com/RobotWebTools/rosbridge_suite/issues/1379>`_)
+* fix(rosapi): Don't crash \*_details services on a type of the wrong kind (`#1371 <https://github.com/RobotWebTools/rosbridge_suite/issues/1371>`_)
+* fix(rosbridge_library): Avoid cubic-time JSON fallback in Protocol.incoming (`#1362 <https://github.com/RobotWebTools/rosbridge_suite/issues/1362>`_)
+* fix: Prevent publisher destruction race with the executor (`#1343 <https://github.com/RobotWebTools/rosbridge_suite/issues/1343>`_)
+* feat: Add HTTP GET endpoint for querying protocol version (`#1210 <https://github.com/RobotWebTools/rosbridge_suite/issues/1210>`_)
+* feat: Improve some logging messages (`#1332 <https://github.com/RobotWebTools/rosbridge_suite/issues/1332>`_)
+* feat: Drop service compatibility with rosbridge v1 (`#1331 <https://github.com/RobotWebTools/rosbridge_suite/issues/1331>`_)
+* fix(rosbridge): honor empty advertisement globs
+* fix: Message formatting in missing-op error (`#1317 <https://github.com/RobotWebTools/rosbridge_suite/issues/1317>`_)
+* fix: Support wstring fields in message conversion (`#1316 <https://github.com/RobotWebTools/rosbridge_suite/issues/1316>`_)
+* fix: Encode non-finite float arrays as null (`#1319 <https://github.com/RobotWebTools/rosbridge_suite/issues/1319>`_)
+* Contributors: Błażej Sowa, Jannek Ulm, Lim Jooyoung, Yuval Grimberg, grimgrimberg, vpfkfl753
+
 4.2.1 (2026-08-12)
 ------------------
 
