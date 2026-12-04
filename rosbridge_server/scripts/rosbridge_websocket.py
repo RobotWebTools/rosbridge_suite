@@ -291,8 +291,20 @@ async def async_main() -> None:
         executor.shutdown()
         signal_handled = True
 
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        loop.add_signal_handler(sig, handle_signal)
+    signals = [signal.SIGINT, signal.SIGTERM]
+    if sys.platform == "win32":
+        # Ctrl+Break in a Windows console. Windows never delivers SIGTERM from
+        # outside the process, so SIGINT and SIGBREAK are the ones that matter there.
+        signals.append(signal.SIGBREAK)
+
+    for sig in signals:
+        try:
+            loop.add_signal_handler(sig, handle_signal)
+        except NotImplementedError:  # noqa: PERF203
+            # asyncio does not support signal handlers on Windows. Fall back to the
+            # signal module and pass the call on to the event loop. The handler runs
+            # in the main thread, which is the one running the loop.
+            signal.signal(sig, lambda _signum, _frame: loop.call_soon_threadsafe(handle_signal))
 
     await stop_event.wait()
     spin_thread.join()
