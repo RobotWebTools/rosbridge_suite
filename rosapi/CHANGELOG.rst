@@ -2,8 +2,8 @@
 Changelog for package rosapi
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+4.3.0 (2026-12-04)
+------------------
 * fix(rosapi): Don't crash \*_details services on a type of the wrong kind (`#1371 <https://github.com/RobotWebTools/rosbridge_suite/issues/1371>`_)
 * fix(rosapi): Don't crash when a node exits during publishers/subscribers lookup (`#1370 <https://github.com/RobotWebTools/rosbridge_suite/issues/1370>`_)
 * fix(rosapi): get_param_names deny-all glob filtering (`#1361 <https://github.com/RobotWebTools/rosbridge_suite/issues/1361>`_)
