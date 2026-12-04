@@ -2,6 +2,12 @@
 Changelog for package rosbridge_test_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+3.4.0 (2026-12-04)
+------------------
+* fix: Support bounded string fields in message conversion (`#1379 <https://github.com/RobotWebTools/rosbridge_suite/issues/1379>`_) (`#1380 <https://github.com/RobotWebTools/rosbridge_suite/issues/1380>`_)
+* fix: Support wstring fields in message conversion (`#1316 <https://github.com/RobotWebTools/rosbridge_suite/issues/1316>`_) (`#1325 <https://github.com/RobotWebTools/rosbridge_suite/issues/1325>`_)
+* Contributors: Lim Jooyoung, vpfkfl753
+
 3.3.1 (2026-08-12)
 ------------------
 

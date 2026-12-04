@@ -2,6 +2,21 @@
 Changelog for package rosbridge_library
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+3.4.0 (2026-12-04)
+------------------
+* fix: Support bounded string fields in message conversion (`#1379 <https://github.com/RobotWebTools/rosbridge_suite/issues/1379>`_) (`#1380 <https://github.com/RobotWebTools/rosbridge_suite/issues/1380>`_)
+* fix(rosapi): Don't crash \*_details services on a type of the wrong kind (backport `#1371 <https://github.com/RobotWebTools/rosbridge_suite/issues/1371>`_) (`#1376 <https://github.com/RobotWebTools/rosbridge_suite/issues/1376>`_)
+* fix(rosbridge_library): Avoid cubic-time JSON fallback in Protocol.incoming (backport `#1362 <https://github.com/RobotWebTools/rosbridge_suite/issues/1362>`_) (`#1367 <https://github.com/RobotWebTools/rosbridge_suite/issues/1367>`_)
+* fix: Prevent publisher destruction race with the executor (`#1343 <https://github.com/RobotWebTools/rosbridge_suite/issues/1343>`_) (`#1355 <https://github.com/RobotWebTools/rosbridge_suite/issues/1355>`_)
+* feat: Add HTTP GET endpoint for querying protocol version (`#1210 <https://github.com/RobotWebTools/rosbridge_suite/issues/1210>`_) (`#1339 <https://github.com/RobotWebTools/rosbridge_suite/issues/1339>`_)
+* feat: Improve some logging messages (`#1332 <https://github.com/RobotWebTools/rosbridge_suite/issues/1332>`_) (`#1337 <https://github.com/RobotWebTools/rosbridge_suite/issues/1337>`_)
+* feat: Drop service compatibility with rosbridge v1 (`#1331 <https://github.com/RobotWebTools/rosbridge_suite/issues/1331>`_) (`#1334 <https://github.com/RobotWebTools/rosbridge_suite/issues/1334>`_)
+* fix(rosbridge): honor empty advertisement globs
+* fix: Message formatting in missing-op error (`#1317 <https://github.com/RobotWebTools/rosbridge_suite/issues/1317>`_) (`#1328 <https://github.com/RobotWebTools/rosbridge_suite/issues/1328>`_)
+* fix: Support wstring fields in message conversion (`#1316 <https://github.com/RobotWebTools/rosbridge_suite/issues/1316>`_) (`#1325 <https://github.com/RobotWebTools/rosbridge_suite/issues/1325>`_)
+* fix: Encode non-finite float arrays as null (`#1319 <https://github.com/RobotWebTools/rosbridge_suite/issues/1319>`_) (`#1322 <https://github.com/RobotWebTools/rosbridge_suite/issues/1322>`_)
+* Contributors: Błażej Sowa, Jannek Ulm, Lim Jooyoung, Yuval Grimberg, grimgrimberg, vpfkfl753
+
 3.3.1 (2026-08-12)
 ------------------
 

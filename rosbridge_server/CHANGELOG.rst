@@ -2,6 +2,16 @@
 Changelog for package rosbridge_server
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+3.4.0 (2026-12-04)
+------------------
+* fix(rosbridge_server): Fall back to signal.signal where asyncio has no signal handlers (`#1375 <https://github.com/RobotWebTools/rosbridge_suite/issues/1375>`_) (`#1387 <https://github.com/RobotWebTools/rosbridge_suite/issues/1387>`_)
+* fix(rosbridge_server): Enable websocket pings by default to drop dead clients (`#1383 <https://github.com/RobotWebTools/rosbridge_suite/issues/1383>`_) (`#1384 <https://github.com/RobotWebTools/rosbridge_suite/issues/1384>`_)
+* Add rosbridge_server README.md migrated from wiki.ros.org (`#1345 <https://github.com/RobotWebTools/rosbridge_suite/issues/1345>`_) (`#1358 <https://github.com/RobotWebTools/rosbridge_suite/issues/1358>`_)
+* feat: Add HTTP GET endpoint for querying protocol version (`#1210 <https://github.com/RobotWebTools/rosbridge_suite/issues/1210>`_) (`#1339 <https://github.com/RobotWebTools/rosbridge_suite/issues/1339>`_)
+* feat: Improve some logging messages (`#1332 <https://github.com/RobotWebTools/rosbridge_suite/issues/1332>`_) (`#1337 <https://github.com/RobotWebTools/rosbridge_suite/issues/1337>`_)
+* fix(rosbridge): honor empty advertisement globs
+* Contributors: Błażej Sowa, Tully Foote, Yuval Grimberg
+
 3.3.1 (2026-08-12)
 ------------------
 * fix: Prevent event loop starvation by adding a write queue (backport `#1290 <https://github.com/RobotWebTools/rosbridge_suite/issues/1290>`_) (`#1293 <https://github.com/RobotWebTools/rosbridge_suite/issues/1293>`_)
