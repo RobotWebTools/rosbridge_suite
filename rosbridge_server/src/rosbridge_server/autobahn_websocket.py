@@ -140,16 +140,29 @@ class OutgoingValve:
     is full and it should only open the valve when that buffer is empty.
 
     When the valve is closed, the rosbridge protocol instance's outgoing writes
-    must block until the valve is opened.
+    block until the valve is opened, but at most send_timeout seconds. After that,
+    messages are dropped until the client has caught up: writers may hold locks
+    shared with other clients (e.g. a latched message is sent while subscribing),
+    so a client which stops reading must not hold them for longer than that.
     """
-    def __init__(self, proto):
+    def __init__(self, proto, send_timeout):
         self._proto = proto
+        self._send_timeout = send_timeout
         self._valve = threading.Event()
         self._finished = False
+        self._dropping = False
 
     @log_exceptions
     def relay(self, message, compression="none"):
-        self._valve.wait()
+        # Once a wait timed out, drop right away: otherwise each message would
+        # stall its writer for send_timeout again.
+        if self._dropping or not self._valve.wait(self._send_timeout):
+            if not self._dropping:
+                self._dropping = True
+                rospy.logwarn("Client %s did not read its messages for %.1f s, "
+                              "dropping outgoing messages until it catches up.",
+                              self._proto.protocol.client_id, self._send_timeout)
+            return
         if self._finished:
             return
         reactor.callFromThread(self._proto.outgoing, message, compression=compression)
@@ -159,6 +172,10 @@ class OutgoingValve:
             self._valve.clear()
 
     def resumeProducing(self):
+        if self._dropping:
+            self._dropping = False
+            rospy.loginfo("Client %s caught up, sending messages again.",
+                          self._proto.protocol.client_id)
         self._valve.set()
 
     def stopProducing(self):
@@ -178,6 +195,7 @@ class RosbridgeWebSocket(WebSocketServerProtocol):
     delay_between_messages = 0              # seconds
     max_message_size = None                 # bytes
     unregister_timeout = 10.0               # seconds
+    send_timeout = 10.0                     # seconds
     bson_only_mode = False
 
     def onOpen(self):
@@ -193,7 +211,7 @@ class RosbridgeWebSocket(WebSocketServerProtocol):
             self.protocol = RosbridgeProtocol(cls.client_id_seed, parameters=parameters)
             self.incoming_queue = IncomingQueue(self.protocol)
             self.incoming_queue.start()
-            producer = OutgoingValve(self)
+            producer = OutgoingValve(self, cls.send_timeout)
             self.transport.registerProducer(producer, True)
             producer.resumeProducing()
             self.protocol.outgoing = producer.relay

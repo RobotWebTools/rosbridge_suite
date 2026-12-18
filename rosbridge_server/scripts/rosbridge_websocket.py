@@ -83,6 +83,8 @@ if __name__ == "__main__":
                                                           RosbridgeWebSocket.max_message_size)
     RosbridgeWebSocket.unregister_timeout = rospy.get_param('~unregister_timeout',
                                                           RosbridgeWebSocket.unregister_timeout)
+    RosbridgeWebSocket.send_timeout = rospy.get_param('~send_timeout',
+                                                    RosbridgeWebSocket.send_timeout)
     bson_only_mode = rospy.get_param('~bson_only_mode', False)
 
     if RosbridgeWebSocket.max_message_size == "None":
@@ -181,6 +183,14 @@ if __name__ == "__main__":
             unregister_timeout = float(sys.argv[idx])
         else:
             print("--unregister_timeout argument provided without a value.")
+            sys.exit(-1)
+
+    if "--send_timeout" in sys.argv:
+        idx = sys.argv.index("--send_timeout") + 1
+        if idx < len(sys.argv):
+            RosbridgeWebSocket.send_timeout = float(sys.argv[idx])
+        else:
+            print("--send_timeout argument provided without a value.")
             sys.exit(-1)
 
     if "--topics_glob" in sys.argv:
