@@ -1,0 +1,7 @@
+<launch>
+  <node name="rosbridge_websocket" pkg="rosbridge_server" type="rosbridge_websocket.py">
+    <param name="port" value="0" />
+    <param name="send_timeout" value="2" />
+  </node>
+  <test test-name="test_stalled_client" pkg="rosbridge_server" type="test_stalled_client.py" time-limit="120" />
+</launch>
