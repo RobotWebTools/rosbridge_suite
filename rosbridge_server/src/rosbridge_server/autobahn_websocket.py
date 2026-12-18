@@ -197,6 +197,7 @@ class RosbridgeWebSocket(WebSocketServerProtocol):
             self.transport.registerProducer(producer, True)
             producer.resumeProducing()
             self.protocol.outgoing = producer.relay
+            self.outgoing_valve = producer
             self.authenticated = False
             cls.client_id_seed += 1
             cls.clients_connected += 1
@@ -272,4 +273,8 @@ class RosbridgeWebSocket(WebSocketServerProtocol):
             cls.client_manager.remove_client(self.client_id, self.peer)
         rospy.loginfo("Client disconnected. %d clients total.", cls.clients_connected)
 
+        # autobahn unregisters the producer before dropping the connection, so
+        # Twisted does not call stopProducing() on it. A valve still closed
+        # here would block every thread writing to this client forever.
+        self.outgoing_valve.stopProducing()
         self.incoming_queue.finish()

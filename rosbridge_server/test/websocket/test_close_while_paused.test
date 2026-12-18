@@ -1,0 +1,6 @@
+<launch>
+  <node name="rosbridge_websocket" pkg="rosbridge_server" type="rosbridge_websocket.py">
+    <param name="port" value="0" />
+  </node>
+  <test test-name="test_close_while_paused" pkg="rosbridge_server" type="test_close_while_paused.py" time-limit="120" />
+</launch>
