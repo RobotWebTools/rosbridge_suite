@@ -179,14 +179,16 @@ def populate_instance(
 
 def msg_instance_type_repr(msg_inst: ROSMessage) -> str:
     """Return a string representation of a ROS2 message type from a message instance."""
-    # Message representation: '{package}.msg.{message_name}({fields})'.
     # A representation like '_type' member in ROS1 messages is needed: '{package}/{message_name}'.
     # E.g: 'std_msgs/Header'
     msg_type = type(msg_inst)
     if msg_type in primitive_types or msg_type in list_types:
-        return str(type(msg_inst))
-    inst_repr = str(msg_inst).split(".")
-    return "{}/{}".format(inst_repr[0], inst_repr[2].split("(")[0])
+        return str(msg_type)
+    # Generated message classes live in '{package}.{msg,srv,action}._{message_module}'.
+    # Build the name from the class instead of str(msg_inst), which formats every field
+    # (e.g. numpy covariance arrays) and is called once per converted message.
+    package = msg_type.__module__.split(".", 1)[0]
+    return f"{package}/{msg_type.__name__}"
 
 
 def msg_class_type_repr(msg_class: type[ROSMessage]) -> str:

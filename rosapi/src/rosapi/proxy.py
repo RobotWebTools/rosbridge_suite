@@ -34,7 +34,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from rclpy.action import get_action_names_and_types
+import rclpy.action
 from rclpy.node import NodeNameNonExistentError
 from ros2interface.api import type_completer
 from ros2node.api import (
@@ -375,7 +375,15 @@ def get_action_type(action_name: str) -> str:
 
     If the action does not exist, an empty string is returned.
     """
-    names_and_types = get_action_names_and_types(cast("Node", _node))
+    node = cast("Node", _node)
+    # Node.get_action_names_and_types() was added in Lyrical and the rclpy.action function
+    # was removed in Rolling. Jazzy and Kilted only have the function.
+    if hasattr(node, "get_action_names_and_types"):
+        names_and_types = node.get_action_names_and_types()
+    else:
+        names_and_types = rclpy.action.get_action_names_and_types(  # type: ignore[attr-defined,unused-ignore]
+            node
+        )
 
     for name, types in names_and_types:
         if name == action_name and types:
