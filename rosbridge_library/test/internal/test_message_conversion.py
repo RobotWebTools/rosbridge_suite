@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import unittest
+import unittest.mock
 from base64 import standard_b64encode
 from json import dumps, loads
 from typing import TYPE_CHECKING, Any
@@ -424,6 +425,42 @@ class TestMessageConversion(unittest.TestCase):
             ret = test_nestedboundedarray_msg(rostype, floats)
 
             self.assertEqual(message_conversion._from_inst(ret, rostype), {"data": floats})
+
+    def test_msg_instance_type_repr(self) -> None:
+        expected = {
+            "std_msgs/Header": "std_msgs/Header",
+            "nav_msgs/Odometry": "nav_msgs/Odometry",
+            "sensor_msgs/PointCloud2": "sensor_msgs/PointCloud2",
+            "rosbridge_test_msgs/TestNestedBoundedArray": "rosbridge_test_msgs/TestNestedBoundedArray",
+        }
+        for rostype, repr_ in expected.items():
+            inst = ros_loader.get_message_instance(rostype)
+            self.assertEqual(message_conversion.msg_instance_type_repr(inst), repr_)
+
+        request = ros_loader.get_service_request_instance("rosbridge_test_msgs/AddTwoInts")
+        self.assertEqual(
+            message_conversion.msg_instance_type_repr(request),
+            "rosbridge_test_msgs/AddTwoInts_Request",
+        )
+        response = ros_loader.get_service_response_instance("rosbridge_test_msgs/AddTwoInts")
+        self.assertEqual(
+            message_conversion.msg_instance_type_repr(response),
+            "rosbridge_test_msgs/AddTwoInts_Response",
+        )
+        goal = ros_loader.get_action_goal_instance("rosbridge_test_msgs/TestGoalOnly")
+        self.assertEqual(
+            message_conversion.msg_instance_type_repr(goal), "rosbridge_test_msgs/TestGoalOnly_Goal"
+        )
+
+    def test_msg_instance_type_repr_does_not_format_fields(self) -> None:
+        # The type name must not be derived from str(msg), which formats every field.
+        inst = ros_loader.get_message_instance("nav_msgs/Odometry")
+        with unittest.mock.patch.object(
+            type(inst), "__repr__", side_effect=AssertionError("message was formatted")
+        ):
+            self.assertEqual(message_conversion.msg_instance_type_repr(inst), "nav_msgs/Odometry")
+            message_conversion.populate_instance({"child_frame_id": "base"}, inst)
+            message_conversion.extract_values(inst)
 
 
 if __name__ == "__main__":
