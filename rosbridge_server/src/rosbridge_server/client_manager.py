@@ -34,7 +34,8 @@ from __future__ import annotations
 import threading
 from typing import TYPE_CHECKING
 
-from rclpy.clock import ROSClock
+from rclpy.clock import Clock
+from rclpy.clock_type import ClockType
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_msgs.msg import Int32
 
@@ -77,7 +78,7 @@ class ClientManager:
         with self._lock:
             client = ConnectedClient()
             client.ip_address = ip_address
-            client.connection_time = ROSClock().now().to_msg()
+            client.connection_time = Clock(clock_type=ClockType.ROS_TIME).now().to_msg()
             self._clients[client_id] = client
             self.__publish()
 
