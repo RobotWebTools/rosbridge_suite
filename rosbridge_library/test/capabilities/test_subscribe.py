@@ -6,6 +6,7 @@ import unittest
 from json import dumps, loads
 from threading import Thread
 from typing import Any
+from unittest import mock
 
 import rclpy
 from rclpy.executors import SingleThreadedExecutor
@@ -15,6 +16,11 @@ from rosbridge_library.capabilities import subscribe
 from rosbridge_library.internal.exceptions import (
     InvalidArgumentException,
     MissingArgumentException,
+)
+from rosbridge_library.internal.subscription_modifiers import QueueMessageHandler
+from rosbridge_library.internal.topics import (
+    TopicNotEstablishedException,
+    TypeConflictException,
 )
 from rosbridge_library.protocol import Protocol
 from std_msgs.msg import String
@@ -139,6 +145,74 @@ class TestSubscribe(unittest.TestCase):
         pub.publish(msg)
         time.sleep(0.1)
         self.assertEqual(received["msg"]["msg"]["data"], msg.data)
+
+    def test_subscribe_nonexistent_topic_no_type(self) -> None:
+        proto = Protocol("test_subscribe_nonexistent_topic_no_type", self.node)
+        sub = subscribe.Subscribe(proto)
+        topic = "/test_subscribe_nonexistent_topic_no_type"
+
+        with mock.patch.object(proto, "log") as mock_log:
+            proto.incoming(
+                dumps({"op": "subscribe", "topic": topic, "id": "s1", "queue_length": 5})
+            )
+
+        self.assertNotIn(topic, sub._subscriptions)
+        error_calls = [call for call in mock_log.call_args_list if call.args[0] == "error"]
+        self.assertEqual(len(error_calls), 1)
+        self.assertIn(topic, error_calls[0].args[1])
+        self.assertEqual(error_calls[0].args[2], "s1")
+
+        # Direct Subscription.subscribe failure should also roll back client and handler state.
+        subscription: subscribe.Subscription[String] = subscribe.Subscription(
+            "client_nonexistent_direct", topic, None, self.node
+        )
+        self.assertRaises(
+            TopicNotEstablishedException,
+            subscription.subscribe,
+            "s1",
+            None,
+            0,
+            5,
+        )
+        self.assertTrue(subscription.is_empty())
+        self.assertNotIsInstance(subscription.handler, QueueMessageHandler)
+
+    def test_subscribe_failed_preserves_existing_client(self) -> None:
+        proto = Protocol("test_subscribe_failed_preserves_existing_client", self.node)
+        sub = subscribe.Subscribe(proto)
+        topic = "/test_subscribe_failed_preserves_existing_client"
+
+        try:
+            sub.subscribe(
+                {
+                    "op": "subscribe",
+                    "topic": topic,
+                    "type": "std_msgs/String",
+                    "id": "s1",
+                    "throttle_rate": 100,
+                    "queue_length": 0,
+                }
+            )
+            self.assertRaises(
+                TypeConflictException,
+                sub.subscribe,
+                {
+                    "op": "subscribe",
+                    "topic": topic,
+                    "type": "std_msgs/Int32",
+                    "id": "s2",
+                    "throttle_rate": 5,
+                    "queue_length": 5,
+                },
+            )
+
+            subscription = sub._subscriptions[topic]
+            self.assertEqual(set(subscription.clients.keys()), {"s1"})
+            self.assertEqual(subscription.throttle_rate, 100)
+            self.assertEqual(subscription.queue_length, 0)
+            self.assertNotIsInstance(subscription.handler, QueueMessageHandler)
+        finally:
+            sub.finish()
 
 
 if __name__ == "__main__":

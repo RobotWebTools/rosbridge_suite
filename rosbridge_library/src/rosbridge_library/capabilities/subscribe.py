@@ -147,6 +147,7 @@ class Subscription(Generic[ROSMessageT]):
             "compression": compression,
         }
 
+        prev_details = self.clients.get(sid)
         self.clients[sid] = client_details
 
         self.update_params()
@@ -154,15 +155,27 @@ class Subscription(Generic[ROSMessageT]):
         raw = compression == "cbor-raw"
 
         # Subscribe with the manager. This will propagate any exceptions
-        manager.subscribe(
-            self.client_id,
-            self.topic,
-            self.on_msg,
-            self.node_handle,
-            msg_type=msg_type,
-            raw=raw,
-            qos=qos,
-        )
+        try:
+            manager.subscribe(
+                self.client_id,
+                self.topic,
+                self.on_msg,
+                self.node_handle,
+                msg_type=msg_type,
+                raw=raw,
+                qos=qos,
+            )
+        except Exception:
+            if prev_details is not None:
+                self.clients[sid] = prev_details
+            else:
+                self.clients.pop(sid, None)
+            if self.is_empty():
+                with self.handler_lock:
+                    self.handler.finish(block=False)
+                    self.handler = MessageHandler(None, self._publish)
+            self.update_params()
+            raise
 
     def unsubscribe(self, sid: str | None = None) -> None:
         """
@@ -299,16 +312,19 @@ class Subscribe(Capability):
         else:
             self.protocol.log("debug", "No topic security glob, not checking subscription.")
 
-        if topic not in self._subscriptions:
-            client_id = self.protocol.client_id
-            cb = partial(self.publish, topic)
-            self._subscriptions[topic] = Subscription(
-                client_id, topic, cb, self.protocol.node_handle
-            )
-
         qos: QoSProfile | None = None
         if "qos" in msg:
             qos = extract_qos_profile(msg["qos"])
+
+        created = topic not in self._subscriptions
+        if created:
+            client_id = self.protocol.client_id
+            cb = partial(self.publish, topic)
+            subscription: Subscription = Subscription(
+                client_id, topic, cb, self.protocol.node_handle
+            )
+        else:
+            subscription = self._subscriptions[topic]
 
         # Register the subscriber
         subscribe_args = {
@@ -320,7 +336,10 @@ class Subscribe(Capability):
             "compression": msg.get("compression", "none"),
             "qos": qos,
         }
-        self._subscriptions[topic].subscribe(**subscribe_args)
+        subscription.subscribe(**subscribe_args)
+
+        if created:
+            self._subscriptions[topic] = subscription
 
         self.protocol.log("info", f"Subscribed to {topic}")
 
