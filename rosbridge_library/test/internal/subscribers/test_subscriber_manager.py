@@ -103,6 +103,8 @@ class TestSubscriberManager(unittest.TestCase):
             self.node,
             msg_type_bad,
         )
+        self.assertNotIn("client2", manager._subscribers[topic].new_subscriptions)
+        self.assertNotIn("client2", manager._subscribers[topic].subscriptions)
 
     def test_register_multiple_publishers(self) -> None:
         topic1 = "/test_register_multiple_publishers1"

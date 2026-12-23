@@ -353,10 +353,9 @@ class SubscriberManager:
                     topic, client_id, callback, node_handle, msg_type=msg_type, raw=raw, qos=qos
                 )
             else:
+                if msg_type is not None and not raw:
+                    self._subscribers[topic].verify_type(msg_type)
                 self._subscribers[topic].subscribe(client_id, callback)
-
-            if msg_type is not None and not raw:
-                self._subscribers[topic].verify_type(msg_type)
 
     def unsubscribe(self, client_id: str, topic: str) -> None:
         """
