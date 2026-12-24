@@ -47,8 +47,9 @@ def encode(string: str) -> str:
     """
     string_bytes = string.encode("utf-8")
     length = len(string_bytes)
-    width = floor(sqrt(length / 3.0))
-    height = ceil((length / 3.0) / width)
+    # Even an empty payload needs one RGB pixel to hold the padding.
+    width = max(1, floor(sqrt(length / 3.0)))
+    height = max(1, ceil((length / 3.0) / width))
     bytes_needed = int(width * height * 3)
     string_padded = string_bytes + (b"\n" * (bytes_needed - length))
     i = Image.frombytes("RGB", (int(width), int(height)), string_padded)
@@ -64,4 +65,4 @@ def decode(string: str) -> str:
     buff = BytesIO(decoded)
     i = Image.open(buff, formats=("png",)).convert("RGB")
     dec_str = i.tobytes().decode("utf-8")
-    return dec_str.replace("\n", "")  # Remove padding from encoding
+    return dec_str.rstrip("\n")  # Padding is appended only at the end
