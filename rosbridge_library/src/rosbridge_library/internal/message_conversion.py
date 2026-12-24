@@ -436,6 +436,18 @@ def _to_list_inst(
     if not isinstance(msg, list_types):
         raise FieldTypeMismatchException(roottype, stack, rostype, type(msg))
 
+    # Fixed numeric arrays must match exactly. NumPy slice assignment would
+    # otherwise broadcast a single value across every element of the field.
+    if isinstance(inst, np.ndarray):
+        values = np.asarray(msg, dtype=inst.dtype)
+        if values.shape != inst.shape:
+            err_msg = (
+                f"Expected {roottype}.{'.'.join(stack)} shape {inst.shape}, got {values.shape}"
+            )
+            raise ValueError(err_msg)
+        inst[:] = values
+        return inst
+
     # Can duck out early if the list is empty
     if len(msg) == 0:
         return []
@@ -444,9 +456,6 @@ def _to_list_inst(
     if isinstance(inst, array.array):
         del inst[:]
         inst.extend(msg)  # accepts both ints and floats which may come from json
-        return inst
-    if isinstance(inst, np.ndarray):
-        inst[:] = msg  # accepts both ints and floats which may come from json
         return inst
 
     # Remove the list indicators from the rostype

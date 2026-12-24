@@ -371,6 +371,16 @@ class TestMessageConversion(unittest.TestCase):
             ret = test_int8_msg(rostype, b64str_int8s)
             np.testing.assert_array_equal(ret, np.array(int8s))
 
+    def test_fixed_array_rejects_broadcast_input(self) -> None:
+        inst = ros_loader.get_message_instance("rosbridge_test_msgs/TestFloat32BoundedArray")
+        assert hasattr(inst, "data")
+        message_conversion.populate_instance({"data": list(range(16))}, inst)
+        original = inst.data.copy()
+        for values in ([7.0], [list(range(16))], [], [0.0] * 17):
+            with self.subTest(values=values), self.assertRaisesRegex(ValueError, "data"):
+                message_conversion.populate_instance({"data": values}, inst)
+            np.testing.assert_array_equal(inst.data, original)
+
     def test_float32array(self) -> None:
         def test_float32_msg(rostype: str, data: list[float] | list[int]) -> Sequence:
             msg = {"data": data}
