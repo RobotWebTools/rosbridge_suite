@@ -57,8 +57,8 @@ def extract_cbor_values(msg: ROSMessage) -> dict[str, Any]:
     for slot, slot_type in msg.get_fields_and_field_types().items():
         val = getattr(msg, slot)
 
-        # string
-        if slot_type in STRING_TYPES:
+        # Bounded strings and wstrings also arrive as Python strings.
+        if slot_type in STRING_TYPES or isinstance(val, str):
             out[slot] = str(val)
 
         # bool
@@ -102,9 +102,9 @@ def extract_cbor_values(msg: ROSMessage) -> dict[str, Any]:
         elif hasattr(val, "tolist"):
             out[slot] = val.tolist()
 
-        # array of messages
+        # Fixed and bounded string arrays share this path with message arrays.
         elif type(val) in LIST_TYPES:
-            out[slot] = [extract_cbor_values(i) for i in val]
+            out[slot] = [i if isinstance(i, str) else extract_cbor_values(i) for i in val]
 
         # message
         else:
