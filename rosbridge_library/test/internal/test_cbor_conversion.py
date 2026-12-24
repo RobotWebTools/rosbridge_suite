@@ -39,6 +39,8 @@ from std_msgs.msg import (
     UInt64MultiArray,
 )
 
+from rosbridge_test_msgs import msg as test_msgs
+
 
 class TestCBORConversion(unittest.TestCase):
     def test_string(self) -> None:
@@ -47,6 +49,26 @@ class TestCBORConversion(unittest.TestCase):
 
         self.assertEqual(extracted["data"], msg.data)
         self.assertEqual(type(extracted["data"]), str)
+
+    def test_bounded_and_wide_strings(self) -> None:
+        bounded = test_msgs.TestBoundedString(
+            data="hello",
+            values=["a", ""],
+            fixed_values=["left", "right"],
+            bounded_values=["test"],
+            wide_data="世界",
+            wide_values=["Grüße"],
+        )
+        wide = test_msgs.TestWString(
+            data="世界",
+            values=["Grüße"],
+            fixed_values=["", "one", "two"],
+            bounded_values=["你好"],
+        )
+        for msg in (bounded, wide):
+            with self.subTest(msg=type(msg).__name__):
+                expected = {k: getattr(msg, k) for k in msg.get_fields_and_field_types()}
+                self.assertEqual(extract_cbor_values(msg), expected)
 
     def test_bool(self) -> None:
         for val in [True, False]:
