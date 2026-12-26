@@ -371,6 +371,17 @@ class TestMessageConversion(unittest.TestCase):
             ret = test_int8_msg(rostype, b64str_int8s)
             np.testing.assert_array_equal(ret, np.array(int8s))
 
+    def test_bounded_byte_sequences(self) -> None:
+        for rostype in ("sequence<uint8, 4>", "sequence<char, 4>"):
+            for data in ([], [0, 128, 255], [0, 1, 2, 3]):
+                with self.subTest(rostype=rostype, data=data):
+                    encoded = standard_b64encode(bytes(data)).decode("ascii")
+                    self.assertEqual(message_conversion._from_inst(data, rostype), encoded)
+                    for payload in (encoded, data):
+                        self.assertEqual(
+                            message_conversion._to_inst(payload, rostype, rostype), data
+                        )
+
     def test_float32array(self) -> None:
         def test_float32_msg(rostype: str, data: list[float] | list[int]) -> Sequence:
             msg = {"data": data}

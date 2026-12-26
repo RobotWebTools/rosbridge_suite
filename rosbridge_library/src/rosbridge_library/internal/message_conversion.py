@@ -94,16 +94,13 @@ ros_primitive_types = (
     "string",
     "wstring",
 )
-ros_binary_types = ("uint8[]", "char[]", "sequence<uint8>", "sequence<char>")
+# Fixed arrays, unbounded sequences and bounded sequences use the same wire format.
+ros_binary_types = re.compile(r"(?:uint8|char)\[[^\]]*\]|sequence<(?:uint8|char)(?:, ?\d+)?>")
 # Remove the list type wrapper, and length specifier, from rostypes i.e. sequence<double, 3>
 list_tokens = re.compile(r"<(.+?)(, \d+)?>")
 bounded_array_tokens = re.compile(r"(.+)\[.*\]")
 # Remove the length bound from bounded string rostypes i.e. string<10> or sequence<wstring<10>, 3>
 bounded_string_tokens = re.compile(r"\b(w?string)<\d+>")
-ros_binary_types_list_braces = (
-    ("uint8[]", re.compile(r"uint8\[[^\]]*\]")),
-    ("char[]", re.compile(r"char\[[^\]]*\]")),
-)
 
 
 class InvalidMessageException(Exception):
@@ -202,16 +199,15 @@ def _from_inst(
     inst: ROSMessage | ListType | PrimitiveType | bytes, rostype: str
 ) -> dict | list | PrimitiveType | bytes | None:
     # Special case for uint8[], we encode the string
-    for binary_type, expression in ros_binary_types_list_braces:
-        if expression.sub(binary_type, rostype) in ros_binary_types:
-            if not isinstance(inst, list_types):
-                err_msg = f"inst is not a list type, but a {type(inst)}"
-                raise TypeError(err_msg)
-            if isinstance(inst, list | tuple):
-                # Convert non-bytes iterable object to bytes for encoding
-                inst = bytes(inst)
-            encoded = standard_b64encode(inst)
-            return encoded.decode("ascii")
+    if ros_binary_types.fullmatch(rostype):
+        if not isinstance(inst, list_types):
+            err_msg = f"inst is not a list type, but a {type(inst)}"
+            raise TypeError(err_msg)
+        if isinstance(inst, list | tuple):
+            # Convert non-bytes iterable object to bytes for encoding
+            inst = bytes(inst)
+        encoded = standard_b64encode(inst)
+        return encoded.decode("ascii")
 
     # Check for time or duration
     if rostype in ros_time_types:
@@ -308,12 +304,11 @@ def _to_inst(
         stack = []
 
     # Check if it's uint8[], and if it's a string, try to b64decode
-    for binary_type, expression in ros_binary_types_list_braces:
-        if expression.sub(binary_type, rostype) in ros_binary_types:
-            if not isinstance(msg, Sequence):
-                err_msg = f"msg is not a Sequence, but a {type(msg)}"
-                raise TypeError(err_msg)
-            return _to_binary_inst(msg)
+    if ros_binary_types.fullmatch(rostype):
+        if not isinstance(msg, Sequence):
+            err_msg = f"msg is not a Sequence, but a {type(msg)}"
+            raise TypeError(err_msg)
+        return _to_binary_inst(msg)
 
     # Check the type for time or rostime
     if rostype in ros_time_types:
