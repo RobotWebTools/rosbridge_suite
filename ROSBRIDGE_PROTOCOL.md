@@ -583,7 +583,7 @@ Report an action result.
 | `action` | required | string | The name of the action this result is for. |
 | `values` | conditional | object or string | When `result` is `true`, this field is **required** and must be an object containing the action's result values (conforming to the action's result message definition). When `result` is `false`, this field is **optional** and, if present, is typically a string error message. |
 | `status` | required | integer | The status of the action. This matches the enumeration in the [`action_msgs/msg/GoalStatus`](https://docs.ros2.org/latest/api/action_msgs/msg/GoalStatus.html) ROS message. |
-| `result` | required | boolean | Indicates whether the action completed successfully. `true` indicates success (a structured `values` object is required), `false` indicates failure (an error may be conveyed via `values` or other means). |
+| `result` | required | boolean | Indicates whether `values` contains a structured action result. Use `status` to determine the outcome of the goal. For example, a canceled goal can have `result: true` and `status: 5` (`STATUS_CANCELED`). |
 
 When a client sends an `action_result` message, the operation fails if any of the following is true:
 
