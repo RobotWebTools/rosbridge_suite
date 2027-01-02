@@ -7,6 +7,7 @@ from array import array
 
 from builtin_interfaces.msg import Duration, Time
 from cbor2 import CBORTag
+from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
 from rosbridge_library.internal.cbor_conversion import (
     TAGGED_ARRAY_FORMATS,
     extract_cbor_values,
@@ -14,6 +15,8 @@ from rosbridge_library.internal.cbor_conversion import (
 from sensor_msgs.msg import Imu
 from std_msgs.msg import (
     Bool,
+    Byte,
+    ByteMultiArray,
     Float32,
     Float32MultiArray,
     Float64,
@@ -38,6 +41,8 @@ from std_msgs.msg import (
     UInt64,
     UInt64MultiArray,
 )
+
+from rosbridge_test_msgs import msg as test_msgs
 
 
 class TestCBORConversion(unittest.TestCase):
@@ -93,6 +98,41 @@ class TestCBORConversion(unittest.TestCase):
             self.assertEqual(extracted["nanosec"], msg.nanosec, f"type={msg_type}")
             self.assertEqual(type(extracted["sec"]), int, f"type={msg_type}")
             self.assertEqual(type(extracted["nanosec"]), int, f"type={msg_type}")
+
+    def test_byte(self) -> None:
+        for val in [0, 1, 127, 128, 255]:
+            extracted = extract_cbor_values(Byte(data=bytes([val])))
+            self.assertEqual(extracted["data"], val)
+            self.assertEqual(type(extracted["data"]), int)
+
+    def test_byte_sequence(self) -> None:
+        extracted = extract_cbor_values(ByteMultiArray(data=[b"\x00", b"\x01", b"\xff"]))
+        self.assertEqual(extracted["data"], b"\x00\x01\xff")
+
+        self.assertEqual(extract_cbor_values(ByteMultiArray())["data"], b"")
+
+    def test_bool_and_byte_arrays(self) -> None:
+        msg = test_msgs.TestBoolByteArrays(
+            fixed_bools=[True, False],
+            bounded_bools=[True],
+            fixed_bytes=[b"\x00", b"\xff"],
+            bounded_bytes=[b"\x01"],
+        )
+        self.assertEqual(
+            extract_cbor_values(msg),
+            {
+                "fixed_bools": [True, False],
+                "bounded_bools": [True],
+                "fixed_bytes": [0, 255],
+                "bounded_bytes": [1],
+            },
+        )
+
+    def test_diagnostics(self) -> None:
+        msg = DiagnosticArray(status=[DiagnosticStatus(level=DiagnosticStatus.ERROR, name="motor")])
+        extracted = extract_cbor_values(msg)
+        self.assertEqual(extracted["status"][0]["level"], 2)
+        self.assertEqual(extracted["status"][0]["name"], "motor")
 
     def test_byte_array(self) -> None:
         msg = UInt8MultiArray(data=[0, 1, 2])
