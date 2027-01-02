@@ -1,10 +1,38 @@
 from __future__ import annotations
 
+import json
 import unittest
 from typing import Any
 from unittest import mock
 
 from rosbridge_library.protocol import Protocol
+
+
+class TestProtocolSend(unittest.TestCase):
+    """Tests for the fragmentation of large messages in Protocol.send()."""
+
+    def setUp(self) -> None:
+        self.proto = Protocol("test_client", mock.Mock())
+        self.proto.fragment_size = 10
+        self.sent: list[bytes | str] = []
+        self.proto.outgoing = (  # type: ignore[method-assign]
+            lambda message, compression="none": self.sent.append(message)  # noqa: ARG005
+        )
+
+    def test_large_json_message_is_fragmented(self) -> None:
+        message = {"op": "test", "data": "a" * 20}
+        self.proto.send(message)
+
+        fragments = [json.loads(m) for m in self.sent]
+        self.assertGreater(len(fragments), 1)
+        self.assertTrue(all(f["op"] == "fragment" for f in fragments))
+        self.assertEqual(json.loads("".join(f["data"] for f in fragments)), message)
+
+    def test_large_binary_message_is_sent_whole(self) -> None:
+        for compression in ("cbor", "cbor-raw"):
+            self.sent.clear()
+            self.proto.send(b"a" * 20, compression=compression)
+            self.assertEqual(self.sent, [b"a" * 20])
 
 
 class TestProtocolIncoming(unittest.TestCase):
