@@ -212,6 +212,19 @@ class TestMessageConversion(unittest.TestCase):
         for int8 in int8s:
             self.do_byte_test(int8, "std_msgs/Byte")
 
+    def test_byte_array_msgs(self) -> None:
+        layout: dict[str, Any] = {"dim": [], "data_offset": 0}
+        self.do_test({"layout": layout, "data": [0, 1, 255]}, "std_msgs/ByteMultiArray")
+        self.do_test(
+            {
+                "fixed_bools": [True, False],
+                "bounded_bools": [True],
+                "fixed_bytes": [0, 255],
+                "bounded_bytes": [1],
+            },
+            "rosbridge_test_msgs/TestBoolByteArrays",
+        )
+
     def test_bool_base_msg(self) -> None:
         self.do_primitive_test(True, "std_msgs/Bool")
         self.do_primitive_test(False, "std_msgs/Bool")

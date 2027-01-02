@@ -21,12 +21,14 @@ INT_TYPES = [
     "int64",
     "uint64",
 ]
+OCTET_TYPES = ["octet"]
 FLOAT_TYPES = ["float", "double"]
 STRING_TYPES = ["string"]
 BOOL_TYPES = ["boolean"]
 TIME_TYPES = ["time", "duration"]
 BOOL_ARRAY_TYPES = ["sequence<boolean>"]
 STRING_ARRAY_TYPES = ["sequence<string>"]
+OCTET_ARRAY_TYPES = ["sequence<octet>"]
 BYTESTREAM_TYPES = ["sequence<uint8>", "sequence<char>"]
 
 # Typed array tags according to <https://tools.ietf.org/html/draft-ietf-cbor-array-tags-00>
@@ -69,6 +71,10 @@ def extract_cbor_values(msg: ROSMessage) -> dict[str, Any]:
         elif slot_type in INT_TYPES:
             out[slot] = int(val)
 
+        # byte, which rclpy stores as a bytes object of length 1
+        elif slot_type in OCTET_TYPES:
+            out[slot] = ord(val)
+
         # floats
         elif slot_type in FLOAT_TYPES:
             out[slot] = float(val)
@@ -84,12 +90,19 @@ def extract_cbor_values(msg: ROSMessage) -> dict[str, Any]:
         elif slot_type in BYTESTREAM_TYPES:
             out[slot] = bytes(val)
 
+        elif slot_type in OCTET_ARRAY_TYPES:
+            out[slot] = b"".join(val)
+
         # bool array
         elif slot_type in BOOL_ARRAY_TYPES:
             out[slot] = [bool(i) for i in val]
 
         elif slot_type in STRING_ARRAY_TYPES:
             out[slot] = [str(i) for i in val]
+
+        # fixed-size and bounded arrays of bool or byte
+        elif type(val) in LIST_TYPES and all(isinstance(i, bool | bytes) for i in val):
+            out[slot] = [ord(i) if isinstance(i, bytes) else i for i in val]
 
         # numeric arrays
         elif slot_type in TAGGED_ARRAY_FORMATS:

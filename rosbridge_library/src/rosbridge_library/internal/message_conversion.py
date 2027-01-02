@@ -277,7 +277,8 @@ def _from_list_inst(inst: ListType, rostype: str) -> list:
                 return converted_values
             inst = converted_values
 
-        if base_rostype not in type_map["float"]:
+        # Elements of float and octet arrays need a conversion, see _from_primitive_inst
+        if base_rostype not in type_map["float"] and base_rostype != "octet":
             return list(inst)
 
     # Call to _to_inst for every element of the list
