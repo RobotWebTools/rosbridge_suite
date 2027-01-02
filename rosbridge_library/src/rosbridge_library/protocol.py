@@ -332,7 +332,13 @@ class Protocol:
                 pass
 
             fragment_list = None
-            if self.fragment_size is not None and len(serialized) > self.fragment_size:
+            # Fragments are JSON messages with a string payload, so binary (CBOR) messages are
+            # always sent whole.
+            if (
+                isinstance(serialized, str)
+                and self.fragment_size is not None
+                and len(serialized) > self.fragment_size
+            ):
                 mid = None
                 if isinstance(message, dict) and "id" in message:
                     mid = message["id"]

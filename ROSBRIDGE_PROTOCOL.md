@@ -179,6 +179,8 @@ For each chunk, a fragment message is constructed, with the data field of the fr
 
 To reconstruct an original message, the data fields of the fragments are concatenated, resulting in the serialized payload of the original message.
 
+Binary messages (see [CBOR](#34-cbor-encoding--cbor-) and [CBOR-RAW](#35-cbor-raw-encoding--cbor-raw-)) are never fragmented.
+
 ### 3.3 PNG compression ( _png_ ) [experimental]
 
 Some messages (such as images and maps) can be extremely large, and for efficiency reasons we may wish to transfer them as PNG-encoded bytes.
